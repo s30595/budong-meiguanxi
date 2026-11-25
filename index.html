@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不一樣，沒關係！</title>
+<style>
+@font-face { font-family: "Zhuyin"; src: url("assets/font/BpmfZihiKaiStd-Regular.ttf") format("truetype"); font-display: block; }
+:root {
+  --bg: #FBF6EA; --ink: #2E2A26; --muted: #8A8070; --card: #FFFFFF; --line: #E8DFCC;
+  --orange: #D96C2C; --red: #D0021B; --green: #3E9B4F; --okfill: #E4F4E0; --chip: #FFF1D6;
+  --blue: #6FA8DC; --shadow: 0 10px 30px rgba(80, 60, 30, .12);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #EFE6D2; overflow: hidden; }
+body { font-family: "Zhuyin", "Microsoft JhengHei", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; }
+#wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#stage { width: 1920px; height: 1080px; position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--bg); overflow: hidden; }
+.scene { position: absolute; inset: 0; animation: fadein .45s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.card { background: var(--card); border: 3px solid var(--line); border-radius: 36px; box-shadow: var(--shadow); }
+.h1 { font-size: 92px; color: var(--orange); font-weight: bold; }
+.h2 { font-size: 64px; color: var(--orange); font-weight: bold; }
+.txt { font-size: 56px; line-height: 1.55; white-space: pre-line; }
+.small { font-size: 34px; color: var(--muted); }
+img { -webkit-user-drag: none; user-select: none; }
+.btn { font-family: inherit; font-size: 46px; padding: 18px 46px; border-radius: 999px; border: 4px solid var(--orange); background: #fff; color: var(--orange); cursor: pointer; box-shadow: var(--shadow); transition: transform .12s, background .2s; }
+.btn:hover { transform: scale(1.04); }
+.btn:active { transform: scale(.97); }
+.btn.solid { background: var(--orange); color: #fff; }
+.pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.shake { animation: shake .45s; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-18px); } 40%,80% { transform: translateX(18px); } }
+.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* 上方工具列（老師用，小小的） */
+#bar { position: absolute; left: 20px; top: 16px; display: flex; gap: 12px; z-index: 50; }
+#bar button { font-family: inherit; font-size: 19px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--line); background: rgba(255,255,255,.85); color: var(--muted); cursor: pointer; }
+#dex { position: absolute; right: 28px; top: 20px; z-index: 50; font-size: 32px; padding: 10px 26px; border-radius: 999px; background: #fff; border: 3px solid var(--line); cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: inherit; }
+#nav { position: absolute; right: 30px; bottom: 26px; display: flex; gap: 16px; z-index: 50; }
+#nav button { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--line); background: rgba(255,255,255,.9); font-size: 48px; color: var(--orange); cursor: pointer; box-shadow: var(--shadow); font-family: Arial, sans-serif; }
+#note { position: absolute; left: 50%; bottom: 140px; transform: translateX(-50%); width: 1500px; padding: 28px 40px; background: #FFFBEA; border: 3px dashed #E3C77A; border-radius: 24px; font-family: "Microsoft JhengHei", sans-serif; font-size: 30px; line-height: 1.6; color: #5A4A2A; z-index: 60; display: none; }
+#note b { color: var(--orange); }
+
+/* 開場：門 */
+.doorframe { position: absolute; left: 460px; top: 305px; width: 1000px; height: 650px; background: #F4E3C3; border: 10px solid #B9905A; border-radius: 24px 24px 0 0; perspective: 2200px; overflow: visible; }
+.door { position: absolute; inset: 0; background: linear-gradient(#D9A86C, #C8935A); border: 6px solid #8E6A3C; transform-origin: left center; transition: transform 1.4s cubic-bezier(.5,0,.2,1); cursor: pointer; z-index: 3; display: flex; align-items: center; justify-content: center; }
+.door.open { transform: rotateY(-100deg); opacity: 0; transition: transform 1.4s cubic-bezier(.5,0,.2,1), opacity .6s ease .9s; pointer-events: none; }
+.door .panel { position: absolute; left: 70px; right: 70px; border: 6px solid #B07E46; border-radius: 16px; }
+.door .knob { position: absolute; right: 60px; top: 360px; width: 44px; height: 44px; border-radius: 50%; background: #F2C94C; border: 5px solid #8E6A3C; }
+.sign { position: absolute; left: 50%; top: -118px; transform: translateX(-50%); background: #fff; border: 5px solid #8E6A3C; border-radius: 18px; padding: 10px 40px; font-size: 60px; color: var(--orange); white-space: nowrap; z-index: 4; }
+.inside { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 0; padding-bottom: 24px; overflow: hidden; }
+.inside img { height: 300px; margin: 0 -14px; filter: brightness(0) opacity(.82); transition: filter 1s; }
+.inside.reveal img { filter: none; }
+
+/* 老師的眼鏡 */
+.blurwrap { position: absolute; left: 80px; top: 150px; width: 1060px; height: 596px; border-radius: 36px; overflow: hidden; box-shadow: var(--shadow); border: 6px solid #fff; }
+.blurwrap img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); transition: filter 1.6s ease; transform: scale(1.04); }
+.blurwrap.clear img { filter: none; }
+.glassesbtn { position: absolute; left: 380px; top: 790px; width: 460px; height: 200px; cursor: pointer; }
+
+/* 地圖 */
+.map { position: absolute; inset: 0; }
+.map > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pin { position: absolute; transform: translate(-50%, -100%); cursor: pointer; text-align: center; transition: transform .2s; }
+.pin:hover { transform: translate(-50%, -100%) scale(1.07); }
+.pin img { height: 230px; filter: drop-shadow(0 8px 6px rgba(0,0,0,.18)); }
+.maptag { position: absolute; transform: translate(-50%, 6px); z-index: 20; cursor: pointer; white-space: nowrap; font-size: 38px; background: #fff; border: 4px solid var(--c); color: var(--ink); border-radius: 999px; padding: 4px 22px; }
+.maptag.done { background: var(--c); color: #fff; }
+.pin .tagold { display: inline-block; margin-top: -6px; font-size: 38px; background: #fff; border: 4px solid var(--c); color: var(--ink); border-radius: 999px; padding: 4px 22px; }
+.pin.done .tag { background: var(--c); color: #fff; }
+.pin .badge { position: absolute; right: -10px; top: -10px; width: 70px; height: 70px; border-radius: 50%; background: #fff; border: 4px solid var(--c); display: none; align-items: center; justify-content: center; }
+.pin.done .badge { display: flex; }
+
+/* 關卡共用版面 */
+.crumb { position: absolute; left: 60px; top: 92px; font-size: 52px; font-weight: bold; color: var(--c, var(--orange)); display: flex; align-items: center; gap: 20px; }
+.crumb .dot { width: 30px; height: 30px; border-radius: 50%; background: var(--c); }
+.picL { position: absolute; left: 60px; top: 190px; width: 900px; height: 795px; padding: 18px; display: flex; align-items: center; justify-content: center; }
+.picL img { max-width: 100%; max-height: 100%; border-radius: 22px; }
+.txtR { position: absolute; left: 990px; top: 190px; width: 870px; height: 795px; padding: 44px; display: flex; flex-direction: column; justify-content: center; }
+[data-fit] { white-space: pre !important; overflow: hidden; }
+.opts { display: flex; flex-direction: column; gap: 30px; margin-top: 40px; }
+.opt { font-family: inherit; font-size: 46px; padding: 26px 30px; border-radius: 30px; border: 5px solid var(--line); background: #fff; cursor: pointer; text-align: left; line-height: 1.4; color: var(--ink); display: flex; gap: 22px; align-items: center; }
+.opt .ab { flex: none; width: 70px; height: 70px; border-radius: 50%; background: var(--c); color: #fff; display: flex; align-items: center; justify-content: center; font-family: Arial, sans-serif; font-weight: bold; font-size: 40px; }
+.opt.right { border-color: var(--green); background: var(--okfill); }
+.opt.wrong { border-color: #ccc; color: #aaa; }
+.feedback { margin-top: 30px; font-size: 46px; line-height: 1.5; white-space: pre-line; min-height: 150px; }
+.feedback.yes { color: var(--green); }
+.feedback.no { color: var(--red); }
+
+/* 道具 */
+.propstage { position: absolute; left: 60px; top: 170px; width: 700px; height: 860px; display: flex; align-items: flex-end; justify-content: center; }
+.propstage img { height: 800px; max-width: 700px; object-fit: contain; display: block; }
+.hot { position: absolute; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; border: 8px dashed var(--c); cursor: pointer; animation: ring 1.3s ease-in-out infinite; background: rgba(255,255,255,.15); }
+@keyframes ring { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: .6; } }
+.wiggle { animation: wiggle .9s ease; }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-6deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); } }
+
+/* 他的眼鏡 */
+.helpimg { position: absolute; left: 60px; top: 190px; width: 1800px; height: 520px; padding: 16px; display: flex; justify-content: center; align-items: center; }
+.helpimg img { max-height: 100%; max-width: 100%; border-radius: 20px; }
+.chips { position: absolute; left: 60px; top: 735px; width: 1640px; display: flex; gap: 30px; }
+.chip { flex: 1; min-width: 0; height: 230px; border-radius: 34px; background: var(--chip); border: 4px solid var(--line); font-size: 48px; line-height: 1.45; padding: 24px; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; opacity: .12; transition: opacity .4s, transform .4s; }
+.chip.on { opacity: 1; transform: translateY(-6px); border-color: var(--c); }
+
+.hcards { position: absolute; left: 60px; top: 168px; width: 1640px; height: 840px; display: flex; flex-direction: column; gap: 20px; }
+.hcard { flex: 1; min-height: 0; display: flex; flex-direction: row; align-items: center; gap: 30px; border-radius: 34px; background: #fff; border: 5px solid var(--line); padding: 12px 24px 12px 40px; opacity: .15; transition: opacity .45s, transform .45s, border-color .45s; cursor: pointer; position: relative; }
+.hcard.on { opacity: 1; border-color: var(--c); transform: translateY(-6px); }
+.hcard .pimg { flex: none; width: 340px; height: 100%; display: flex; align-items: center; justify-content: center; }
+.hcard .pimg img { max-width: 100%; max-height: 100%; border-radius: 18px; }
+.hcard .ht { flex: 1; min-width: 0; height: 100%; border-radius: 24px; background: var(--chip); display: flex; align-items: center; justify-content: flex-start; text-align: left; padding: 10px 36px; font-size: 56px; line-height: 1.35; }
+.hcard .no { position: absolute; left: -14px; top: -14px; width: 74px; height: 74px; border-radius: 50%; background: var(--c); color: #fff; font: bold 42px Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
+.spk { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; flex: none; width: .95em; height: .95em; min-width: 34px; min-height: 34px; margin-left: .35em; padding: 0; border-radius: 50%; border: 3px solid var(--orange); background: #fff; cursor: pointer; box-shadow: 0 3px 8px rgba(80,60,30,.15); }
+.spk svg { width: 58%; height: 58%; fill: var(--orange); }
+.spk.talk { background: var(--orange); }
+.spk.talk svg { fill: #fff; }
+#bar button.on { color: var(--orange); border-color: var(--orange); }
+/* 朋友卡 */
+.flipwrap { position: absolute; left: 50%; top: 150px; width: 760px; height: 860px; margin-left: -380px; perspective: 2400px; cursor: pointer; }
+.flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.4,1.4,.5,1); }
+.flip.back { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 44px; border: 10px solid var(--c); background: #fff; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; padding: 40px; }
+.face.b { transform: rotateY(180deg); background: #FFFDF6; }
+.face .nm { font-size: 76px; font-weight: bold; color: var(--c); }
+.face .lbl { font-size: 36px; background: var(--c); color: #fff; padding: 8px 30px; border-radius: 999px; margin: 20px 0 10px; }
+.face img { height: 470px; margin-top: 10px; }
+.face ul { list-style: none; padding: 0; margin: 20px 0 0; width: 100%; }
+.face li { font-size: 46px; line-height: 1.4; padding: 18px 20px; margin: 14px 0; border-radius: 24px; background: var(--chip); white-space: pre-line; text-align: center; }
+
+/* 圖鑑 */
+#dexpanel { position: absolute; inset: 0; background: rgba(251,246,234,.97); z-index: 70; display: none; padding: 120px 80px; }
+#dexpanel .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+.dexcell { height: 400px; border-radius: 32px; border: 6px solid var(--c); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 16px; }
+.dexcell img { height: 300px; }
+.dexcell.no img { filter: brightness(0) opacity(.25); }
+.dexcell .nm { font-size: 42px; color: var(--c); }
+
+/* 配對 */
+.slot { position: absolute; width: 400px; height: 470px; border-radius: 34px; border: 5px dashed var(--c); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 10px; }
+.slot img { height: 260px; }
+.slot .nm { font-size: 40px; color: var(--c); }
+.slot.got { border-style: solid; background: var(--okfill); }
+.gcard { position: absolute; width: 400px; min-height: 120px; border-radius: 26px; background: var(--chip); border: 4px solid #E3C77A; font-size: 36px; line-height: 1.35; padding: 14px 18px; text-align: center; cursor: grab; box-shadow: var(--shadow); touch-action: none; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.gcard.drag { cursor: grabbing; z-index: 30; transform: scale(1.06); }
+.gcard.placed { cursor: default; border-color: var(--green); background: #fff; box-shadow: none; }
+.back-anim { transition: left .45s, top .45s; }
+
+/* 小遊戲 */
+.gamebox { position: absolute; left: 60px; top: 190px; width: 1800px; height: 795px; }
+.bowl { position: absolute; left: 140px; top: 20px; width: 760px; height: 760px; border-radius: 50%; overflow: hidden; border: 14px solid rgba(150,200,235,.9); box-shadow: inset 0 0 80px rgba(120,180,230,.6), var(--shadow); background: #fff; }
+.bowl img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px) saturate(.8); transition: filter 1.5s; animation: wave 3s ease-in-out infinite; }
+.bowl .water { position: absolute; inset: 0; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.5), rgba(140,195,240,.45) 60%, rgba(90,150,215,.5)); transition: opacity 1.5s; }
+.bowl.clear img { filter: none; animation: none; }
+.bowl.clear .water { opacity: 0; }
+@keyframes wave { 0%,100% { transform: scale(1.08) rotate(-1deg); } 50% { transform: scale(1.12) rotate(1deg); } }
+.bubble { position: absolute; border-radius: 50%; border: 4px solid rgba(255,255,255,.9); animation: rise 4s linear infinite; }
+@keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-700px); opacity: 0; } }
+.side { position: absolute; left: 1000px; top: 60px; width: 780px; display: flex; flex-direction: column; gap: 36px; align-items: flex-start; }
+
+.prop-spin { position: absolute; left: 180px; top: 40px; width: 640px; height: 640px; }
+.blades { width: 100%; height: 100%; animation: spin .18s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.breath { position: absolute; left: 430px; top: 290px; z-index: 2; width: 140px; height: 140px; border-radius: 50%; background: rgba(111,168,220,.35); border: 6px solid var(--blue); transition: transform 3.5s ease-in-out; }
+.bignum { font-size: 220px; color: var(--orange); font-family: Arial, sans-serif; font-weight: bold; }
+.stepbtns { display: flex; gap: 24px; flex-wrap: wrap; }
+.stepbtns .btn.doneS { background: var(--okfill); border-color: var(--green); color: var(--green); }
+
+.ring { position: absolute; left: 160px; top: 40px; width: 720px; height: 720px; }
+.kid { position: absolute; width: 190px; text-align: center; transform: translate(-50%, -50%); transition: transform .3s; }
+.kid img { height: 200px; }
+.kid .nm { font-size: 34px; }
+.kid.hold { transform: translate(-50%, -50%) scale(1.18); }
+.kid .say { position: absolute; left: 50%; top: -70px; transform: translateX(-50%); background: #fff; border: 4px solid var(--c); border-radius: 26px; padding: 6px 18px; font-size: 32px; white-space: nowrap; display: none; }
+.kid.hold .say { display: block; }
+.mega { position: absolute; font-size: 110px; transition: left .7s cubic-bezier(.4,1.4,.5,1), top .7s cubic-bezier(.4,1.4,.5,1); transform: translate(-50%, -50%); pointer-events: none; }
+
+.sproutbox { position: absolute; left: 260px; top: 40px; width: 520px; height: 740px; display: flex; align-items: flex-end; justify-content: center; }
+.pot { position: absolute; bottom: 0; left: 110px; width: 300px; height: 200px; background: #C97B4A; border-radius: 0 0 70px 70px; border: 8px solid #8E4F2A; }
+.stem { position: absolute; bottom: 190px; left: 252px; width: 18px; background: #6AAE4A; border-radius: 9px; transition: height 1s cubic-bezier(.4,1.6,.5,1); }
+.leaf { position: absolute; width: 120px; height: 70px; background: #8FD16A; border: 6px solid #4E8A33; border-radius: 0 70px 0 70px; transition: bottom 1s, opacity .6s; }
+
+.cloudbox { position: absolute; left: 160px; top: 10px; width: 760px; height: 780px; }
+.cloudbox img.yun { position: absolute; bottom: 0; left: 230px; height: 600px; }
+.cloud { position: absolute; left: 192px; top: 148px; z-index: 2; width: 300px; height: 170px; transition: opacity 1s, transform 1s; }
+.sun { position: absolute; left: 252px; top: 140px; z-index: 3; width: 180px; height: 180px; border-radius: 50%; background: #FFD34E; border: 8px solid #E9A21B; box-shadow: 0 0 0 22px rgba(255,211,78,.35); opacity: 0; transform: scale(.3); transition: opacity 1s, transform 1s cubic-bezier(.3,1.6,.5,1); }
+.dots { display: flex; gap: 20px; }
+.dots i { width: 46px; height: 46px; border-radius: 50%; border: 5px solid var(--c); display: block; }
+.dots i.on { background: var(--c); }
+
+.aisle { position: absolute; left: 0; top: 380px; width: 1800px; height: 300px; background: repeating-linear-gradient(90deg, #EADCC0 0 120px, #E2D2B2 120px 240px); border-top: 8px solid #CDB88F; border-bottom: 8px solid #CDB88F; border-radius: 20px; }
+.lele { position: absolute; left: 30px; top: 300px; height: 360px; transition: left 3s ease-in-out; z-index: 5; }
+.bag { position: absolute; font-size: 130px; cursor: grab; touch-action: none; z-index: 8; line-height: 1; }
+.bag.drag { cursor: grabbing; transform: scale(1.1); }
+
+/* 結尾 / metoo */
+.confetti { position: absolute; top: -40px; width: 22px; height: 34px; border-radius: 6px; z-index: 40; pointer-events: none; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(1200px) rotate(720deg); } }
+.hand { font-size: 260px; animation: wave2 1.2s ease-in-out infinite; display: inline-block; transform-origin: 70% 90%; }
+@keyframes wave2 { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage"></div></div>
+<script src="assets/data.js"></script>
+<script>
+"use strict";
+const D = window.DATA;
+const CH = D.chars;
+const $ = (s, r = document) => r.querySelector(s);
+const stage = $("#stage");
+
+/* ---------- 投影縮放：1920×1080 舞台等比例放滿畫面 ---------- */
+let SCALE = 1;
+function fit() {
+  SCALE = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `scale(${SCALE})`;
+  stage.style.left = (innerWidth - 1920 * SCALE) / 2 + "px";
+  stage.style.top = (innerHeight - 1080 * SCALE) / 2 + "px";
+}
+addEventListener("resize", fit);
+fit();
+
+/* ---------- 音效（瀏覽器內建合成，不需要音檔） ---------- */
+let AC = null;
+function tone(freq, dur = .18, type = "sine", vol = .18, delay = 0) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) { /* 沒有音效也能用 */ }
+}
+const SFX = {
+  click: () => tone(660, .08, "triangle", .12),
+  yes: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, "triangle", .16, i * .09)),
+  no: () => { tone(260, .25, "sine", .15); tone(220, .3, "sine", .12, .16); },
+  unlock: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .3, "sine", .14, i * .07)),
+  pop: () => tone(880, .1, "square", .06),
+};
+
+/* ---------- 進度（只存在這台電腦的瀏覽器，存不了也能正常用） ---------- */
+const KEY = "budong_progress_v1";
+let met = new Set();
+try { met = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify([...met])); } catch (e) {} }
+
+/* ---------- 共用元件 ---------- */
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const img = (src, cls) => { const i = new Image(); i.src = src; if (cls) i.className = cls; i.draggable = false; return i; };
+const P = id => `assets/img/${id}.jpg`;
+const PI = id => /^(dd_|yun_|le_|xy_|map|group)/.test(id) ? `assets/img/${id}.png` : P(id);
+const CP = id => `assets/chars/${id}.png`;
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+function confetti(n = 90) {
+  const colors = ["#F2B53A", "#6FA8DC", "#E07B8A", "#7CB86A", "#9C7FD1", "#D96C2C"];
+  for (let i = 0; i < n; i++) {
+    const c = el("div", "confetti");
+    c.style.left = Math.random() * 1920 + "px";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 2 + Math.random() * 2.5 + "s";
+    c.style.animationDelay = Math.random() * .8 + "s";
+    stage.appendChild(c);
+    setTimeout(() => c.remove(), 5200);
+  }
+}
+const GLASSES_SVG = (w = 80, col = "#2E2A26") => `<svg width="${w}" height="${w * .45}" viewBox="0 0 200 90"><circle cx="50" cy="48" r="36" fill="rgba(180,220,255,.45)" stroke="${col}" stroke-width="10"/><circle cx="150" cy="48" r="36" fill="rgba(180,220,255,.45)" stroke="${col}" stroke-width="10"/><path d="M86 44 Q100 30 114 44" fill="none" stroke="${col}" stroke-width="10"/><path d="M14 40 L2 26 M186 40 L198 26" stroke="${col}" stroke-width="10" stroke-linecap="round"/></svg>`;
+
+/* 道具熱區（在角色圖上的位置，%） */
+const HOT = { xy: [50, 17], ah: [82, 22], mm: [78, 45], gg: [50, 40], jl: [40, 30], dd: [52, 6], yun: [50, 7], le: [78, 72] };
+/* 地圖上角色位置（%，腳底） */
+const PIN = window.PIN || { xy: [12, 44], gg: [25, 44], dd: [36, 60], ah: [52, 40], le: [65, 58], yun: [83, 48], mm: [50, 86], jl: [17, 86] };
+
+/* ---------- 狀態與流程 ---------- */
+let S = { scene: "title", step: 0, ci: 0 };
+let noteOn = false;
+
+function stepsOf(c) {
+  const st = c.scenes.map((s, i) => ({ t: "scene", i }));
+  st.push({ t: "prop" }, { t: "quiz" }, { t: "help" });
+  if (c.game) st.push({ t: "game" });
+  st.push({ t: "card" });
+  return st;
+}
+function go(scene, step = 0, ci = S.ci) { S = { scene, step, ci }; render(); }
+function next() {
+  SFX.click();
+  if (S.scene === "title") return S.step < 1 ? (openDoor(), null) : go("teacher");
+  if (S.scene === "teacher") return S.step < 2 ? (S.step === 0 ? wearGlasses() : go("teacher", 2)) : go("map");
+  if (S.scene === "char") {
+    const st = stepsOf(CH[S.ci]);
+    if (st[S.step].t === "help" && helpShown < CH[S.ci].help.length) return revealHelp();
+    if (S.step < st.length - 1) return go("char", S.step + 1);
+    return go("map");
+  }
+  if (S.scene === "map") return go(met.size >= CH.length ? "match" : "map");
+  if (S.scene === "match") return go("metoo");
+  if (S.scene === "metoo") return S.step < D.metoo.items.length ? go("metoo", S.step + 1) : go("end");
+}
+function back() {
+  SFX.click();
+  if (S.scene === "char") return S.step > 0 ? go("char", S.step - 1) : go("map");
+  if (S.scene === "teacher") return S.step > 0 ? go("teacher", 0) : go("title");
+  if (S.scene === "metoo") return S.step > 0 ? go("metoo", S.step - 1) : go("match");
+  if (S.scene === "match") return go("map");
+  if (S.scene === "end") return go("metoo", D.metoo.items.length);
+  if (S.scene === "map") return;  /* 上一步最多回到地圖；回開場請用左上角的「開場」 */
+}
+
+/* ---------- 畫面 ---------- */
+let helpShown = 0;
+function render() {
+  stage.innerHTML = "";
+  const sc = el("div", "scene");
+  stage.appendChild(sc);
+  ({ title: vTitle, teacher: vTeacher, map: vMap, char: vChar, match: vMatch, metoo: vMetoo, end: vEnd })[S.scene](sc);
+  chrome();
+  fitAll();
+  stage.querySelectorAll(".scene [data-read]").forEach(ensureSpk);
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+}
+/* 自動字級：每一行都不換行；太寬或太高就縮小字（給 data-fit 的元素） */
+function fitText(e) {
+  ensureSpk(e);
+  const max = parseFloat(e.dataset.fit) || parseFloat(getComputedStyle(e).fontSize);
+  const min = 26;
+  let size = max;
+  e.style.fontSize = size + "px";
+  const box = e.dataset.fitBox ? e.closest(e.dataset.fitBox) : null;
+  const tooBig = () => e.scrollWidth > e.clientWidth + 1 || (box && box.scrollHeight > box.clientHeight + 1);
+  while (tooBig() && size > min) { size -= 2; e.style.fontSize = size + "px"; }
+}
+function fitAll() { document.querySelectorAll("[data-fit]").forEach(fitText); }
+function fitLater(e, max, box) { e.dataset.read = 1; e.dataset.fit = max; if (box) e.dataset.fitBox = box; requestAnimationFrame(() => fitText(e)); return e; }
+function chrome() {
+  const bar = el("div", "", "");
+  bar.id = "bar";
+  [["開場", () => go("title")], ["地圖 M", () => go("map")], ["想一想", () => go("metoo", 0)], ["全螢幕 F", fullscreen], ["講稿 N", toggleNote], [musicOn ? "♪ 音樂：開" : "♪ 音樂：關", toggleMusic, musicOn]].forEach(([t, f, on]) => {
+    const b = el("button", on ? "on" : "", t); b.onclick = e => { e.stopPropagation(); f(); }; bar.appendChild(b);
+  });
+  stage.appendChild(bar);
+  if (!["title", "teacher"].includes(S.scene)) {
+    const dx = el("button", "", `${GLASSES_SVG(54)} <span>${D.ui.met} ${met.size}／${CH.length}</span>`);
+    dx.id = "dex"; dx.onclick = openDex; stage.appendChild(dx);
+  }
+  const nav = el("div"); nav.id = "nav";
+  const b1 = el("button", "", "◀"), b2 = el("button", "", "▶");
+  b1.title = D.ui.back; b2.title = D.ui.next;
+  b1.onclick = back; b2.onclick = next;
+  nav.append(b1, b2); stage.appendChild(nav);
+  const n = el("div"); n.id = "note"; n.innerHTML = noteText(); n.style.display = noteOn ? "block" : "none";
+  stage.appendChild(n);
+}
+function noteText() {
+  const c = CH[S.ci];
+  const m = {
+    title: `<b>開場</b>　${D.intro.doorNote}`,
+    teacher: `<b>老師的眼鏡</b>　${D.intro.teacherNote}`,
+    map: `<b>地圖</b>　${D.mapNote}`,
+    char: `<b>${c.name}</b>　${c.note}`,
+    match: `<b>幫朋友找眼鏡</b>　${D.match.note}`,
+    metoo: `<b>我也有這樣的時候</b>　${D.metoo.note}`,
+    end: `<b>結尾</b>　${D.ending.note}`,
+  };
+  return m[S.scene] + "<br><span style='color:#999'>鍵盤：→ 下一步　← 上一步　M 地圖　F 全螢幕　N 講稿　B 音樂開關　R 清除進度　｜　每段字旁邊的 🔊 可以唸出那一段</span>";
+}
+/* ---------- 朗讀：每段字旁邊的 🔊（優先用 Google 國語語音；沒有網路時改用 Windows 內建中文語音） ---------- */
+const SPK_SVG = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const plain = t => String(t).replace(/[\uFE00-\uFE0F]|[\u{E0100}-\u{E01EF}]/gu, "").replace(/\s*\n\s*/g, "，").replace(/[「」『』]/g, "");
+function textOf(e) { const c = e.cloneNode(true); c.querySelectorAll(".spk").forEach(x => x.remove()); return c.textContent; }
+function ensureSpk(e) {
+  if (!e.dataset.read || e.querySelector(":scope > .spk") || !textOf(e).trim()) return;
+  const b = document.createElement("button");
+  b.className = "spk"; b.innerHTML = SPK_SVG; b.title = "唸出這一段";
+  b.onclick = ev => { ev.stopPropagation(); ev.preventDefault(); speak(textOf(e), b); };
+  b.onpointerdown = ev => ev.stopPropagation();
+  e.appendChild(b);
+}
+let VOICE = null;
+function pickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices();
+    VOICE = vs.find(v => /google/i.test(v.name) && /zh[-_]TW/i.test(v.lang))
+      || vs.find(v => /zh[-_]TW/i.test(v.lang))
+      || vs.find(v => /^zh/i.test(v.lang)) || null;
+  } catch (e) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+function speak(text, btn) {
+  try {
+    const ss = window.speechSynthesis; if (!ss) return;
+    ss.cancel();
+    document.querySelectorAll(".spk.talk").forEach(x => x.classList.remove("talk"));
+    if (!VOICE) pickVoice();
+    const u = new SpeechSynthesisUtterance(plain(text));
+    if (VOICE) u.voice = VOICE;
+    u.lang = VOICE ? VOICE.lang : "zh-TW"; u.rate = .85;
+    if (btn) btn.classList.add("talk");
+    musicDuck(true);
+    u.onend = u.onerror = () => { if (btn) btn.classList.remove("talk"); musicDuck(false); };
+    ss.speak(u);
+  } catch (e) {}
+}
+function readScene() {
+  const parts = [...stage.querySelectorAll(".scene [data-read]")].filter(e => {
+    const card = e.closest(".hcard"); if (card && !card.classList.contains("on")) return false;
+    const st = getComputedStyle(e); return st.display !== "none" && st.visibility !== "hidden" && textOf(e).trim();
+  }).map(textOf);
+  if (parts.length) speak(parts.join("。"));
+}
+
+/* ---------- 背景音樂（瀏覽器內建合成的輕快小曲，可關閉） ---------- */
+let musicOn = true;
+try { musicOn = localStorage.getItem("budong_music") !== "0"; } catch (e) {}
+let MG = null, musicTimer = null, musicT = 0, musicStep = 0;
+const MEL = [72, 0, 76, 0, 79, 76, 74, 0, 72, 0, 74, 76, 74, 0, 0, 0, 76, 0, 79, 0, 81, 79, 76, 0, 74, 0, 76, 74, 72, 0, 0, 0,
+             69, 0, 72, 0, 74, 72, 69, 0, 67, 0, 69, 72, 74, 0, 0, 0, 76, 0, 74, 72, 74, 0, 76, 0, 72, 0, 0, 0, 0, 0, 0, 0];
+const BASS = [48, 55, 53, 55, 48, 55, 43, 48, 45, 52, 41, 48, 48, 43, 48, 48];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function note(m, t, dur, type, vol) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  o.connect(g); g.connect(MG); o.start(t); o.stop(t + dur + .05);
+}
+function musicStart() {
+  if (musicTimer || !musicOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    if (!MG) { MG = AC.createGain(); MG.gain.value = .5; MG.connect(AC.destination); }
+    const step = 60 / 104 / 2;
+    musicT = AC.currentTime + .1;
+    musicTimer = setInterval(() => {
+      while (musicT < AC.currentTime + .25) {
+        const m = MEL[musicStep % MEL.length];
+        if (m) note(m, musicT, step * 1.8, "triangle", .07);
+        if (musicStep % 4 === 0) note(BASS[(musicStep / 4) % BASS.length], musicT, step * 3.5, "sine", .08);
+        musicT += step; musicStep++;
+      }
+    }, 60);
+  } catch (e) {}
+}
+function musicStop() { clearInterval(musicTimer); musicTimer = null; }
+function musicDuck(on) { try { if (MG) MG.gain.setTargetAtTime(on ? .12 : .5, AC.currentTime, .15); } catch (e) {} }
+function toggleMusic() {
+  musicOn = !musicOn;
+  try { localStorage.setItem("budong_music", musicOn ? "1" : "0"); } catch (e) {}
+  musicOn ? musicStart() : musicStop();
+  chromeRefresh();
+}
+function chromeRefresh() { ["#bar", "#dex", "#nav", "#note"].forEach(q => { const x = $(q); if (x) x.remove(); }); chrome(); }
+addEventListener("pointerdown", musicStart, { once: false });
+addEventListener("keydown", musicStart);
+function toggleNote() { noteOn = !noteOn; const n = $("#note"); if (n) n.style.display = noteOn ? "block" : "none"; }
+function fullscreen() { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} }
+
+/* 開場 */
+function vTitle(sc) {
+  sc.append(el("div", "h1", D.title));
+  sc.firstChild.style.cssText = "position:absolute;left:0;right:0;top:58px;text-align:center";
+  const fr = el("div", "doorframe");
+  const inside = el("div", "inside" + (S.step ? " reveal" : ""));
+  CH.forEach(c => inside.appendChild(img(CP(c.id))));
+  const door = el("div", "door" + (S.step ? " open" : ""));
+  door.innerHTML = `<div class="panel" style="top:70px;height:250px"></div><div class="panel" style="top:400px;height:220px"></div><div class="knob"></div>`;
+  door.onclick = openDoor;
+  fr.append(inside, door, el("div", "sign", "一年愛班"));
+  sc.append(fr);
+  const t = el("div", "txt", S.step ? D.intro.door : D.ui.tapDoor);
+  t.style.cssText = "position:absolute;left:0;right:0;bottom:20px;text-align:center;font-size:54px;color:var(--orange);z-index:6";
+  if (!S.step) t.classList.add("pulse");
+  sc.append(t);
+}
+function openDoor() {
+  if (S.step) return;
+  S.step = 1; SFX.unlock();
+  const d = $(".door"); if (d) d.classList.add("open");
+  setTimeout(() => { if (S.scene !== "title") return; const t = $(".scene .txt"); if (t) { t.classList.remove("pulse"); t.textContent = D.intro.door; } }, 600);
+}
+
+/* 老師的眼鏡 */
+function vTeacher(sc) {
+  const w = el("div", "blurwrap" + (S.step ? " clear" : ""));
+  w.append(img(PI("map")));
+  sc.append(w);
+  const card = el("div", "card txtR");
+  card.style.cssText = "left:1190px;top:150px;width:670px;height:596px";
+  card.append(fitLater(el("div", "txt", S.step === 0 ? D.intro.teacher1 : S.step === 1 ? D.intro.teacher2 : D.intro.teacher3), 54, ".txtR"));
+  sc.append(card);
+  const g = el("div", "glassesbtn" + (S.step ? "" : " pulse"), GLASSES_SVG(460, S.step ? "#3E9B4F" : "#2E2A26"));
+  g.onclick = wearGlasses;
+  sc.append(g);
+  const lab = el("div", "small", S.step ? "" : D.ui.tapGlasses);
+  lab.style.cssText = "position:absolute;left:900px;top:860px;font-size:44px;color:var(--orange)";
+  sc.append(lab);
+}
+function wearGlasses() {
+  if (S.step) return;
+  SFX.yes();
+  go("teacher", 1);
+}
+
+/* 地圖 */
+function vMap(sc) {
+  const m = el("div", "map");
+  m.append(img(PI("map"), "bg"));
+  const tags = [];
+  CH.forEach((c, i) => {
+    const [x, y] = PIN[c.id];
+    const p = el("div", "pin" + (met.has(c.id) ? " done" : ""));
+    p.style.cssText = `left:${x}%;top:${y}%;--c:${c.color}`;
+    p.append(img(CP(c.id)));
+    p.append(el("div", "badge", GLASSES_SVG(52, c.color)));
+    p.onclick = () => { SFX.click(); go("char", 0, i); };
+    m.append(p);
+    const tag = el("div", "maptag" + (met.has(c.id) ? " done" : ""), c.name);
+    tag.style.cssText = `left:${x}%;top:${y}%;--c:${c.color}`;
+    tag.onclick = p.onclick;
+    tags.push(tag);
+  });
+  tags.forEach(t => m.append(t));
+  sc.append(m);
+  if (met.size >= CH.length) {
+    const b = el("button", "btn solid pulse", `${GLASSES_SVG(60, "#fff")} ${D.ui.toMatch}`);
+    b.style.cssText = "position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:16px";
+    b.onclick = () => go("match");
+    sc.append(b);
+  }
+}
+
+/* 角色關卡 */
+function vChar(sc) {
+  const c = CH[S.ci];
+  sc.style.setProperty("--c", c.color);
+  const st = stepsOf(c)[S.step];
+  const crumb = el("div", "crumb", `<span class="dot"></span>${c.place}｜${c.name}`);
+  sc.append(crumb);
+  if (st.t === "scene") {
+    const [im, text] = c.scenes[st.i];
+    const L = el("div", "card picL"); L.append(img(PI(im))); sc.append(L);
+    const R = el("div", "card txtR"); R.append(fitLater(el("div", "txt", text), 56, ".txtR")); sc.append(R);
+  } else if (st.t === "prop") vProp(sc, c);
+  else if (st.t === "quiz") vQuiz(sc, c);
+  else if (st.t === "help") vHelp(sc, c);
+  else if (st.t === "game") GAMES[c.game](sc, c, D.games[c.game]);
+  else if (st.t === "card") vCard(sc, c);
+}
+function vProp(sc, c) {
+  const ps = el("div", "propstage");
+  const pic = img(CP(c.id));
+  const holder = el("div"); holder.style.cssText = "position:relative;display:inline-block";
+  holder.append(pic);
+  const h = el("div", "hot");
+  const [hx, hy] = HOT[c.id];
+  h.style.left = hx + "%"; h.style.top = hy + "%";
+  holder.append(h);
+  ps.append(holder); sc.append(ps);
+  const R = el("div", "card txtR");
+  R.style.cssText = "left:800px;width:1060px";
+  const t = el("div", "txt", D.ui.tapProp); t.style.color = "var(--c)";
+  R.append(el("div", "h2", `${c.name}的${c.prop}`), t);
+  R.firstChild.style.color = "var(--c)";
+  sc.append(R);
+  h.onclick = () => {
+    SFX.pop(); holder.classList.remove("wiggle"); void holder.offsetWidth; holder.classList.add("wiggle");
+    h.style.animation = "none"; h.style.opacity = ".35";
+    t.style.color = "var(--ink)"; t.textContent = c.propText; t.dataset.fit = 50; t.dataset.fitBox = ".txtR"; fitText(t); t.classList.add("pop");
+  };
+}
+function vQuiz(sc, c) {
+  const L = el("div", "card picL"); L.append(img(PI(c.quiz.img))); sc.append(L);
+  const R = el("div", "card txtR");
+  R.style.justifyContent = "flex-start";
+  const q = fitLater(el("div", "txt", c.quiz.q), 52); R.append(q);
+  const opts = el("div", "opts");
+  const fb = el("div", "feedback");
+  c.quiz.opts.forEach((o, i) => {
+    const b = el("button", "opt", `<span class="ab">${"AB"[i]}</span><span style="flex:1;min-width:0">${o}</span>`); fitLater(b.lastChild, 44);
+    b.onclick = () => {
+      if (opts.dataset.done) return;
+      if (i === c.quiz.ok) {
+        b.classList.add("right"); opts.dataset.done = 1;
+        [...opts.children].forEach(x => x !== b && x.classList.add("wrong"));
+        fb.className = "feedback yes pop"; fb.textContent = c.quiz.yes; fb.dataset.fit = 46; fitText(fb); SFX.yes(); confetti(50);
+      } else {
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        fb.className = "feedback no"; fb.textContent = c.quiz.no; fb.dataset.fit = 46; fitText(fb); SFX.no();
+      }
+    };
+    opts.append(b);
+  });
+  R.append(opts, fb); sc.append(R);
+}
+function vHelp(sc, c) {
+  helpShown = 0;
+  sc.querySelector(".crumb").innerHTML = `${GLASSES_SVG(90, c.color)}<span>${c.name}${D.ui.glasses}：${D.ui.help}</span>`;
+  const box = el("div", "hcards");
+  c.help.forEach((h, i) => {
+    const card = el("div", "hcard");
+    const pi = el("div", "pimg"); pi.append(img(`assets/img/panels/${c.helpImg}_${i + 1}.jpg`));
+    const ht = el("div", "ht", h);
+    card.append(el("div", "no", i + 1), pi, ht);
+    card.onclick = revealHelp;
+    box.append(card);
+    fitLater(ht, 58, ".ht");
+  });
+  sc.append(box);
+}
+function revealHelp() {
+  const cards = document.querySelectorAll(".hcard");
+  if (helpShown < cards.length) {
+    const c = cards[helpShown]; c.classList.add("on"); helpShown++; SFX.pop();
+  }
+}
+function vCard(sc, c) {
+  if (!met.has(c.id)) { met.add(c.id); save(); setTimeout(() => { SFX.unlock(); confetti(); }, 300); }
+  sc.querySelector(".crumb").remove();
+  const t = el("div", "h2", `${D.ui.unlock}　${D.ui.card}`);
+  t.style.cssText = "position:absolute;left:0;right:0;top:60px;text-align:center;color:var(--c)";
+  sc.append(t);
+  sc.append(friendCard(c, true));
+  const tip = el("div", "small", `點卡片：${D.ui.flip}`);
+  tip.style.cssText = "position:absolute;left:1400px;top:520px;font-size:40px";
+  sc.append(tip);
+  const b = el("button", "btn solid", D.ui.map);
+  b.style.cssText = "position:absolute;left:1400px;top:620px";
+  b.onclick = () => go("map");
+  sc.append(b);
+}
+function friendCard(c, big) {
+  const w = el("div", "flipwrap");
+  w.style.setProperty("--c", c.color);
+  const f = el("div", "flip");
+  const a = el("div", "face a");
+  a.append(el("div", "nm", c.name), img(CP(c.id)), el("div", "lbl", D.ui.diff), el("div", "txt", c.prop));
+  a.lastChild.style.cssText = "font-size:68px;line-height:1.2;color:var(--c)";
+  const b = el("div", "face b");
+  b.append(el("div", "nm", `${c.name}${D.ui.glasses}`), el("div", "", GLASSES_SVG(220, c.color)));
+  const ul = el("ul"); c.help.forEach(h => ul.append(fitLater(el("li", "", h), 44))); b.append(ul);
+  f.append(a, b); w.append(f);
+  w.onclick = () => { SFX.pop(); f.classList.toggle("back"); };
+  return w;
+}
+
+/* 圖鑑 */
+function openDex() {
+  let p = $("#dexpanel");
+  if (p) { p.remove(); return; }
+  p = el("div"); p.id = "dexpanel"; p.style.display = "block";
+  const h = el("div", "h2", `一年愛班朋友圖鑑　${met.size}／${CH.length}`); h.style.marginBottom = "40px"; p.append(h);
+  const g = el("div", "grid");
+  CH.forEach((c, i) => {
+    const d = el("div", "dexcell" + (met.has(c.id) ? "" : " no"));
+    d.style.setProperty("--c", c.color);
+    d.append(img(CP(c.id)), el("div", "nm", met.has(c.id) ? c.name : "？"));
+    d.onclick = () => { p.remove(); go("char", 0, i); };
+    g.append(d);
+  });
+  p.append(g);
+  const x = el("button", "btn", "關閉"); x.style.cssText = "position:absolute;right:80px;top:60px"; x.onclick = () => p.remove();
+  p.append(x);
+  stage.append(p);
+}
+
+/* 小遊戲 */
+const GAMES = {
+  fishbowl(sc, c, g) {
+    const box = el("div", "gamebox");
+    const bowl = el("div", "bowl"); const pic = img(PI(g.img)); bowl.append(pic, el("div", "water"));
+    for (let i = 0; i < 8; i++) { const b = el("div", "bubble"); const s = 20 + Math.random() * 40; b.style.cssText = `width:${s}px;height:${s}px;left:${60 + Math.random() * 600}px;bottom:-60px;animation-delay:${Math.random() * 4}s`; bowl.append(b); }
+    const side = el("div", "side");
+    const h = fitLater(el("div", "h2", g.title), 60); h.style.color = "var(--c)"; h.style.maxWidth = "800px";
+    const t = fitLater(el("div", "txt", g.ask), 52); t.style.maxWidth = "800px";
+    const btns = el("div", "stepbtns"); btns.style.flexDirection = "column";
+    const blur = [16, 9, 4, 0];
+    let n = 0;
+    g.btns.forEach(label => {
+      const b = el("button", "btn", label);
+      b.onclick = () => {
+        if (b.classList.contains("doneS")) return;
+        b.classList.add("doneS"); n++; SFX.pop();
+        pic.style.filter = n >= 3 ? "none" : `blur(${blur[n]}px) saturate(.85)`;
+        pic.style.animation = n >= 3 ? "none" : "";
+        bowl.querySelector(".water").style.opacity = String(1 - n / 3);
+        if (n >= 3) { t.textContent = g.after; fitText(t); SFX.yes(); confetti(60) }
+      };
+      btns.append(b);
+    });
+    side.append(h, t, btns); box.append(bowl, side); sc.append(box);
+  },
+  motor(sc, c, g) {
+    const box = el("div", "gamebox");
+    const wrap = el("div", "prop-spin");
+    wrap.innerHTML = `<svg class="blades" viewBox="0 0 200 200"><g fill="#F2C94C" stroke="#8E6A3C" stroke-width="5"><ellipse cx="100" cy="45" rx="26" ry="50"/><ellipse cx="100" cy="155" rx="26" ry="50"/><ellipse cx="45" cy="100" rx="50" ry="26"/><ellipse cx="155" cy="100" rx="50" ry="26"/></g><circle cx="100" cy="100" r="22" fill="#D0021B" stroke="#8E6A3C" stroke-width="5"/></svg>`;
+    const blades = $(".blades", wrap);
+    const side = el("div", "side");
+    const h = el("div", "h2", g.title); h.style.color = "var(--c)";
+    const t = fitLater(el("div", "txt", g.ask), 50); t.style.minHeight = "250px"; t.style.maxWidth = "780px";
+    const btns = el("div", "stepbtns");
+    let k = 0;
+    const speeds = [".18s", ".5s", "1.4s"];
+    g.steps.forEach((s, i) => {
+      const b = el("button", "btn", `${i + 1}. ${s}`);
+      b.onclick = () => {
+        if (i !== k) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); SFX.no(); return; }
+        b.classList.add("doneS"); SFX.pop(); k++;
+        if (i === 0) { blades.style.animationDuration = speeds[1]; t.textContent = s + "！"; }
+        if (i === 1) {
+          blades.style.animationDuration = speeds[2];
+          const br = el("div", "breath"); box.append(br); t.textContent = "吸——　吐——";
+          setTimeout(() => br.style.transform = "scale(3.2)", 50);
+          setTimeout(() => br.style.transform = "scale(1)", 3700);
+          setTimeout(() => br.remove(), 7300);
+        }
+        if (i === 2) {
+          let n = 0; t.innerHTML = "";
+          const num = el("div", "bignum", ""); t.append(num);
+          const iv = setInterval(() => {
+            n++; num.textContent = n; tone(400 + n * 80, .2, "triangle", .15);
+            blades.style.animationDuration = (1.4 + n * .9) + "s";
+            if (n >= 5) { clearInterval(iv); setTimeout(() => { blades.style.animation = "none"; t.textContent = g.done; fitText(t); SFX.yes(); confetti(60); }, 900); }
+          }, 1000);
+        }
+      };
+      btns.append(b);
+    });
+    side.append(h, btns, t);
+    const pic = img(CP("ah")); pic.style.cssText = "position:absolute;left:330px;top:300px;height:480px;opacity:.95";
+    box.append(wrap, side); sc.append(box);
+  },
+  megaphone(sc, c, g) {
+    const box = el("div", "gamebox");
+    const ring = el("div", "ring");
+    const ids = ["xy", "ah", "mm", "gg", "jl", "dd"];
+    const kids = ids.map((id, i) => {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / ids.length;
+      const k = el("div", "kid");
+      k.style.cssText = `left:${360 + Math.cos(a) * 290}px;top:${360 + Math.sin(a) * 290}px;--c:${CH.find(x => x.id === id).color}`;
+      k.append(img(CP(id)), el("div", "nm", g.kids[i]), el("div", "say", "我說……"));
+      ring.append(k); return k;
+    });
+    const mega = el("div", "mega", "📣"); ring.append(mega);
+    let cur = 0;
+    const place = () => {
+      kids.forEach((k, i) => k.classList.toggle("hold", i === cur));
+      mega.style.left = parseFloat(kids[cur].style.left) + 80 + "px";
+      mega.style.top = parseFloat(kids[cur].style.top) + 40 + "px";
+    };
+    const side = el("div", "side");
+    const h = el("div", "h2", g.title); h.style.color = "var(--c)";
+    const btn = el("button", "btn solid", g.btn);
+    btn.onclick = () => { cur = (cur + 1) % kids.length; place(); SFX.pop(); };
+    side.append(h, fitLater(el("div", "txt", g.rule), 56), btn);
+    box.append(ring, side); sc.append(box);
+    setTimeout(place, 50);
+  },
+  sprout(sc, c, g) {
+    const box = el("div", "gamebox");
+    const P3 = ["M18 40 L82 40", "M51 12 Q50 58 16 88", "M52 46 Q64 72 88 88"];
+    const L = el("div", "card"); L.style.cssText = "position:absolute;left:0;top:0;width:1060px;height:795px";
+    const grid = el("div");
+    grid.style.cssText = "position:absolute;left:60px;top:90px;width:600px;height:600px;background:#fff;border:7px solid var(--c);border-radius:24px";
+    grid.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%">
+      <g stroke="#CFE6C4" stroke-width="1" stroke-dasharray="3 3"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></g>
+      <g fill="none" stroke="#ECE8E0" stroke-width="9" stroke-linecap="round">${P3.map(d => `<path d="${d}"/>`).join("")}</g>
+      <g fill="none" stroke="#2E2A26" stroke-width="9" stroke-linecap="round" class="ink">${P3.map(d => `<path d="${d}" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1s ease"/>`).join("")}</g></svg>`;
+    const sb = el("div", "sproutbox");
+    sb.style.cssText = "position:absolute;left:640px;top:10px;transform:scale(.78);transform-origin:bottom center";
+    const stem = el("div", "stem"); stem.style.height = "60px";
+    const leaves = [0, 1, 2].map(i => { const l = el("div", "leaf"); l.style.cssText = `left:${i % 2 ? 260 : 140}px;bottom:230px;opacity:0;${i % 2 ? "" : "transform:scaleX(-1)"}`; return l; });
+    sb.append(el("div", "pot"), stem, ...leaves);
+    L.append(grid, sb);
+    const R = el("div", "card"); R.style.cssText = "position:absolute;left:1100px;top:0;width:700px;height:795px;padding:50px 54px;display:flex;flex-direction:column;gap:26px";
+    const h = el("div", "h2", g.title); h.style.color = "var(--c)";
+    const t = fitLater(el("div", "txt", g.ask), 52);
+    const btns = el("div"); btns.style.cssText = "display:flex;flex-direction:column;gap:22px;margin-top:10px";
+    const paths = () => grid.querySelectorAll(".ink path");
+    let k = 0;
+    g.steps.forEach((s, i) => {
+      const b = el("button", "btn", `<svg viewBox="0 0 100 100" width="70" height="70" style="flex:none;background:#fff;border-radius:12px;border:3px solid #E6E1D8"><path d="${P3[i]}" fill="none" stroke="var(--c)" stroke-width="12" stroke-linecap="round"/></svg><span>${s}</span>`);
+      b.style.cssText = "display:flex;align-items:center;gap:24px;text-align:left;border-color:var(--c);color:var(--ink);padding:14px 30px";
+      b.onclick = () => {
+        if (b.classList.contains("doneS")) return;
+        if (i !== k) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); SFX.no(); return; }
+        b.classList.add("doneS"); k++; SFX.pop();
+        paths()[i].style.strokeDashoffset = "0";
+        stem.style.height = 60 + k * 150 + "px";
+        leaves[k - 1].style.opacity = 1; leaves[k - 1].style.bottom = 190 + k * 140 + "px";
+        if (k === 3) { t.textContent = g.done; fitText(t); SFX.yes(); confetti(60); }
+      };
+      btns.append(b);
+    });
+    R.append(h, t, btns);
+    box.append(L, R); sc.append(box);
+  },
+  cloud(sc, c, g) {
+    const box = el("div", "gamebox");
+    const cb = el("div", "cloudbox");
+    cb.append(img(CP("yun"), "yun"));
+    const cloud = el("div", "cloud");
+    cloud.innerHTML = `<svg viewBox="0 0 300 170" width="300" height="170"><g fill="#9AA5B1" stroke="#5E6A75" stroke-width="6"><path d="M60 150 Q10 150 15 110 Q20 75 60 80 Q65 30 115 35 Q150 0 190 35 Q240 25 250 75 Q295 80 285 120 Q280 150 240 150 Z"/></g><g stroke="#5DA9E9" stroke-width="7" stroke-linecap="round"><line x1="100" y1="160" x2="92" y2="168"/><line x1="160" y1="160" x2="152" y2="168"/><line x1="220" y1="160" x2="212" y2="168"/></g></svg>`;
+    const sun = el("div", "sun");
+    cb.append(cloud, sun);
+    const side = el("div", "side");
+    const h = el("div", "h2", g.title); h.style.color = "var(--c)";
+    const t = fitLater(el("div", "txt", g.ask), 56); t.style.maxWidth = "780px";
+    const dots = el("div", "dots"); for (let i = 0; i < 3; i++) dots.append(el("i"));
+    let n = 0;
+    const btn = el("button", "btn solid", g.btn);
+    btn.onclick = () => {
+      if (n >= 3) return;
+      n++; dots.children[n - 1].classList.add("on"); SFX.pop();
+      cloud.style.opacity = 1 - n / 3; cloud.style.transform = `scale(${1 - n * .2})`;
+      if (n === 3) { sun.style.opacity = 1; sun.style.transform = "scale(1)"; t.textContent = g.done; fitText(t); btn.remove(); SFX.yes(); confetti(60); setTimeout(() => { cb.querySelector("img.yun").src = CP("yun_happy"); cloud.style.display = "none"; sun.style.display = "none"; }, 900) }
+    };
+    side.append(h, t, dots, btn);
+    box.append(cb, side); sc.append(box);
+  },
+  aisle(sc, c, g) {
+    const box = el("div", "gamebox");
+    const aisle = el("div", "aisle");
+    const le = img(CP("le"), "lele");
+    box.append(aisle, le);
+    const h = el("div", "h2", g.title); h.style.cssText = "position:absolute;left:20px;top:10px;color:var(--c)";
+    const t = fitLater(el("div", "txt", g.ask), 56); t.style.maxWidth = "780px"; t.style.cssText = "position:absolute;left:20px;top:110px;font-size:50px";
+    box.append(h, t);
+    const bags = [[560, 430, "🪑"], [860, 470, "🧸"], [1120, 420, "🪑"], [1380, 480, "⚽"]].map(([x, y, e]) => {
+      const b = el("div", "bag", e); b.style.left = x + "px"; b.style.top = y + "px"; box.append(b); return b;
+    });
+    let left = bags.length;
+    bags.forEach(b => drag(b, (x, y) => {
+      const inAisle = y > 300 && y < 640;
+      if (!inAisle && !b.dataset.off) { b.dataset.off = 1; left--; SFX.pop(); }
+      if (inAisle && b.dataset.off) { delete b.dataset.off; left++; }
+      if (left === 0) { le.style.left = "1450px"; t.textContent = g.done; fitText(t); SFX.yes(); confetti(60); }
+    }));
+    sc.append(box);
+  },
+};
+
+/* 拖曳（換算舞台縮放）；onDrop(x, y) 給的是元素中心在父層的座標 */
+function drag(node, onDrop, onStart) {
+  node.addEventListener("pointerdown", e => {
+    if (node.classList.contains("placed")) return;
+    e.preventDefault();
+    node.setPointerCapture(e.pointerId);
+    node.classList.add("drag"); node.classList.remove("back-anim");
+    onStart && onStart();
+    const sx = e.clientX, sy = e.clientY, ox = parseFloat(node.style.left), oy = parseFloat(node.style.top);
+    const move = ev => { node.style.left = ox + (ev.clientX - sx) / SCALE + "px"; node.style.top = oy + (ev.clientY - sy) / SCALE + "px"; };
+    const up = () => {
+      node.removeEventListener("pointermove", move); node.removeEventListener("pointerup", up);
+      node.classList.remove("drag");
+      onDrop(parseFloat(node.style.left) + node.offsetWidth / 2, parseFloat(node.style.top) + node.offsetHeight / 2, ox, oy);
+    };
+    node.addEventListener("pointermove", move); node.addEventListener("pointerup", up);
+  });
+}
+
+/* 幫朋友找眼鏡（配對） */
+function vMatch(sc) {
+  const h = el("div", "h2", `${GLASSES_SVG(90)} ${D.match.title}`);
+  h.style.cssText = "position:absolute;left:60px;top:90px;display:flex;align-items:center;gap:20px";
+  const ask = el("div", "small", D.match.ask); ask.style.cssText = "position:absolute;left:830px;top:112px;font-size:36px;color:var(--ink)";
+  sc.append(h, ask);
+  const slots = CH.map((c, i) => {
+    const s = el("div", "slot");
+    s.style.cssText = `left:${60 + (i % 4) * 450}px;top:${190 + Math.floor(i / 4) * 300}px;--c:${c.color};height:280px;width:420px;flex-direction:row;gap:10px;padding:10px;justify-content:flex-start;align-items:center`;
+    const pic = img(CP(c.id)); pic.style.height = "240px";
+    const col = el("div"); col.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:8px";
+    col.append(el("div", "nm", c.name));
+    s.append(pic, col);
+    s.dataset.id = c.id;
+    sc.append(s); return s;
+  });
+  let done = 0;
+  shuffle(CH.slice()).forEach((c, i) => {
+    const g = el("div", "gcard", `${GLASSES_SVG(46, "#8A8070")}<span style="flex:1;min-width:0">${c.short}</span>`);
+    const x = 60 + (i % 4) * 385, y = 800 + Math.floor(i / 4) * 120;
+    g.style.left = x + "px"; g.style.top = y + "px"; g.style.width = "370px"; g.style.minHeight = "100px";
+    sc.append(g); fitLater(g.lastChild, 36);
+    drag(g, (cx, cy, ox, oy) => {
+      const hit = slots.find(s => { const l = parseFloat(s.style.left), t = parseFloat(s.style.top); return cx > l && cx < l + 420 && cy > t && cy < t + 280; });
+      if (hit && hit.dataset.id === c.id) {
+        g.classList.add("placed", "back-anim");
+        g.style.left = parseFloat(hit.style.left) + 160 + "px"; g.style.top = parseFloat(hit.style.top) + 150 + "px";
+        g.style.width = "250px"; g.style.minHeight = "80px"; g.lastChild.dataset.fit = 30; fitText(g.lastChild);
+        hit.classList.add("got"); SFX.yes(); done++;
+        if (done === CH.length) setTimeout(() => { confetti(120); SFX.unlock(); }, 400);
+      } else {
+        if (hit) { hit.classList.remove("shake"); void hit.offsetWidth; hit.classList.add("shake"); SFX.no(); }
+        g.classList.add("back-anim"); g.style.left = ox + "px"; g.style.top = oy + "px";
+      }
+    });
+  });
+}
+
+/* 我也有這樣的時候 */
+function vMetoo(sc) {
+  const items = D.metoo.items;
+  const COLORS = ["#6FA8DC", "#F2B53A", "#E07B8A", "#8FA3B8", "#7CB86A"];
+  const WHO = ["xy", "ah", "ah", "yun", "dd"];
+  const h = el("div", "h2", `✋ ${D.metoo.title} ✋`);
+  h.style.cssText = "position:absolute;left:0;right:0;top:70px;text-align:center"; sc.append(h);
+  if (S.step < items.length) {
+    const col = COLORS[S.step % COLORS.length];
+    sc.style.setProperty("--c", col);
+    const card = el("div", "card");
+    card.style.cssText = `position:absolute;left:150px;top:200px;width:1620px;height:660px;border:6px solid ${col};display:flex;align-items:center;gap:40px;padding:0 40px 0 56px;overflow:hidden`;
+    const circ = el("div"); circ.style.cssText = `flex:none;width:250px;height:250px;border-radius:50%;background:${col}22;border:8px solid ${col};display:flex;align-items:center;justify-content:center`;
+    circ.append(el("span", "hand", "✋")); circ.firstChild.style.fontSize = "150px";
+    const mid = el("div"); mid.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:34px";
+    const no = el("div", "", `第 ${S.step + 1} 題`); no.style.cssText = `align-self:flex-start;font-size:36px;color:#fff;background:${col};border-radius:999px;padding:6px 28px`;
+    const t = fitLater(el("div", "txt pop", items[S.step]), 74); t.style.lineHeight = "1.5";
+    const raise = el("div", "", D.ui.raise); raise.style.cssText = `align-self:flex-start;font-size:40px;color:${col};border:4px dashed ${col};border-radius:999px;padding:8px 30px`;
+    mid.append(no, t, raise);
+    const whoBox = el("div"); whoBox.style.cssText = "flex:none;width:290px;height:600px;align-self:flex-end;display:flex;align-items:flex-end;justify-content:center";
+    const who = img(CP(WHO[S.step % WHO.length])); who.style.cssText = "max-width:290px;max-height:580px";
+    whoBox.append(who);
+    card.append(circ, mid, whoBox);
+    sc.append(card);
+    const dots = el("div"); dots.style.cssText = "position:absolute;left:0;right:0;top:900px;display:flex;justify-content:center;gap:24px";
+    items.forEach((_, i) => { const d = el("i"); d.style.cssText = `width:34px;height:34px;border-radius:50%;display:block;border:5px solid ${COLORS[i % COLORS.length]};background:${i <= S.step ? COLORS[i % COLORS.length] : "#fff"}`; dots.append(d); });
+    sc.append(dots);
+  } else {
+    const card = el("div", "card"); card.style.cssText = "position:absolute;left:150px;top:190px;width:1620px;height:720px";
+    const row = el("div"); row.style.cssText = "position:absolute;left:0;right:0;top:40px;display:flex;justify-content:center";
+    CH.forEach(c => { const i = img(CP(c.id)); i.style.cssText = "height:400px;margin:0 -10px"; row.append(i); });
+    const t = el("div", "txt pop", D.metoo.end); t.dataset.read = 1;
+    t.style.cssText = "position:absolute;left:0;right:0;top:480px;text-align:center;font-size:80px;color:var(--orange);line-height:1.4";
+    card.append(row, t); sc.append(card);
+  }
+}
+
+/* 結尾 */
+function vEnd(sc) {
+  const c = el("div", "card"); c.style.cssText = "position:absolute;left:210px;top:60px;width:1500px;height:700px;padding:16px;display:flex;align-items:center;justify-content:center";
+  c.append(img(PI("group"))); c.firstChild.style.cssText = "max-width:100%;max-height:100%;border-radius:24px";
+  c.style.height = "620px";
+  const l = el("div", "txt", `${D.ending.line1}${D.ending.line2}`); l.style.cssText = "position:absolute;left:0;right:0;top:700px;text-align:center;font-size:48px"; l.dataset.read = 1;
+  const s = el("div", "h1 pop", D.ending.slogan); s.style.cssText = "position:absolute;left:0;right:0;top:780px;text-align:center;color:var(--red);font-size:110px"; s.dataset.read = 1;
+  const l3 = el("div", "txt", D.ending.line3); l3.style.cssText = "position:absolute;left:0;right:0;top:940px;text-align:center;font-size:56px;color:var(--orange)"; l3.dataset.read = 1;
+  sc.append(c, l, s, l3);
+  setTimeout(() => { confetti(160); SFX.unlock(); }, 300);
+}
+
+/* 鍵盤 */
+addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); next(); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); back(); }
+  else if (e.key === "m" || e.key === "M") go("map");
+  else if (e.key === "f" || e.key === "F") fullscreen();
+  else if (e.key === "n" || e.key === "N") toggleNote();
+  else if (e.key === "s" || e.key === "S") readScene();
+  else if (e.key === "b" || e.key === "B") toggleMusic();
+  else if (e.key === "r" || e.key === "R") { if (confirm("要清除「已認識的朋友」紀錄，重新開始嗎？")) { met = new Set(); save(); go("title"); } }
+  else if (e.key === "Escape") { const p = $("#dexpanel"); if (p) p.remove(); }
+});
+
+/* 字型載入完再畫，避免先看到沒有注音的字 */
+(document.fonts ? document.fonts.load('40px "Zhuyin"', "一年愛班").catch(() => {}) : Promise.resolve()).then(render);
+</script>
+</body>
+</html>
