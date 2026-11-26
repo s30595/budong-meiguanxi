@@ -266,6 +266,7 @@ function confetti(n = 90) {
     setTimeout(() => c.remove(), 5200);
   }
 }
+const HEART_SVG = (w = 80, col = "#E07B8A") => `<svg width="${w}" height="${w * .9}" viewBox="0 0 100 90"><path d="M50 84 C20 62 4 46 4 28 C4 14 15 4 28 4 C38 4 46 10 50 18 C54 10 62 4 72 4 C85 4 96 14 96 28 C96 46 80 62 50 84Z" fill="${col}" stroke="#2E2A26" stroke-width="5" stroke-linejoin="round"/></svg>`;
 const GLASSES_SVG = (w = 80, col = "#2E2A26") => `<svg width="${w}" height="${w * .45}" viewBox="0 0 200 90"><circle cx="50" cy="48" r="36" fill="rgba(180,220,255,.45)" stroke="${col}" stroke-width="10"/><circle cx="150" cy="48" r="36" fill="rgba(180,220,255,.45)" stroke="${col}" stroke-width="10"/><path d="M86 44 Q100 30 114 44" fill="none" stroke="${col}" stroke-width="10"/><path d="M14 40 L2 26 M186 40 L198 26" stroke="${col}" stroke-width="10" stroke-linecap="round"/></svg>`;
 
 /* 道具熱區（在角色圖上的位置，%） */
@@ -342,7 +343,7 @@ function chrome() {
   });
   stage.appendChild(bar);
   if (!["title", "teacher"].includes(S.scene)) {
-    const dx = el("button", "", `${GLASSES_SVG(54)} <span>${D.ui.met} ${met.size}／${CH.length}</span>`);
+    const dx = el("button", "", `${HEART_SVG(44)} <span>${D.ui.met} ${met.size}／${CH.length}</span>`);
     dx.id = "dex"; dx.onclick = openDex; stage.appendChild(dx);
   }
   const nav = el("div"); nav.id = "nav";
@@ -360,7 +361,7 @@ function noteText() {
     teacher: `<b>老師的眼鏡</b>　${D.intro.teacherNote}`,
     map: `<b>地圖</b>　${D.mapNote}`,
     char: `<b>${c.name}</b>　${c.note}`,
-    match: `<b>幫朋友找眼鏡</b>　${D.match.note}`,
+    match: `<b>幫忙方法配對</b>　${D.match.note}`,
     metoo: `<b>我也有這樣的時候</b>　${D.metoo.note}`,
     end: `<b>結尾</b>　${D.ending.note}`,
   };
@@ -513,7 +514,7 @@ function vMap(sc) {
     const p = el("div", "pin" + (met.has(c.id) ? " done" : ""));
     p.style.cssText = `left:${x}%;top:${y}%;--c:${c.color}`;
     p.append(img(CP(c.id)));
-    p.append(el("div", "badge", GLASSES_SVG(52, c.color)));
+    p.append(el("div", "badge", HEART_SVG(44, c.color)));
     p.onclick = () => { SFX.click(); go("char", 0, i); };
     m.append(p);
     const tag = el("div", "maptag" + (met.has(c.id) ? " done" : ""), c.name);
@@ -524,7 +525,7 @@ function vMap(sc) {
   tags.forEach(t => m.append(t));
   sc.append(m);
   if (met.size >= CH.length) {
-    const b = el("button", "btn solid pulse", `${GLASSES_SVG(60, "#fff")} ${D.ui.toMatch}`);
+    const b = el("button", "btn solid pulse", `${HEART_SVG(50, "#fff")} ${D.ui.toMatch}`);
     b.style.cssText = "position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:16px";
     b.onclick = () => go("match");
     sc.append(b);
@@ -596,7 +597,7 @@ function vQuiz(sc, c) {
 }
 function vHelp(sc, c) {
   helpShown = 0;
-  sc.querySelector(".crumb").innerHTML = `${GLASSES_SVG(90, c.color)}<span>${c.name}${D.ui.glasses}：${D.ui.help}</span>`;
+  sc.querySelector(".crumb").innerHTML = `${HEART_SVG(70, c.color)}<span>${D.ui.help}</span>`;
   const box = el("div", "hcards");
   c.help.forEach((h, i) => {
     const card = el("div", "hcard");
@@ -638,7 +639,7 @@ function friendCard(c, big) {
   a.append(el("div", "nm", c.name), img(CP(c.id)), el("div", "lbl", D.ui.diff), el("div", "txt", c.prop));
   a.lastChild.style.cssText = "font-size:68px;line-height:1.2;color:var(--c)";
   const b = el("div", "face b");
-  b.append(el("div", "nm", `${c.name}${D.ui.glasses}`), el("div", "", GLASSES_SVG(220, c.color)));
+  b.append(el("div", "nm", c.name), el("div", "lbl", D.ui.glasses), el("div", "", HEART_SVG(150, c.color)));
   const ul = el("ul"); c.help.forEach(h => ul.append(fitLater(el("li", "", h), 44))); b.append(ul);
   f.append(a, b); w.append(f);
   w.onclick = () => { SFX.pop(); f.classList.toggle("back"); };
@@ -862,7 +863,7 @@ function drag(node, onDrop, onStart) {
 
 /* 幫朋友找眼鏡（配對） */
 function vMatch(sc) {
-  const h = el("div", "h2", `${GLASSES_SVG(90)} ${D.match.title}`);
+  const h = el("div", "h2", `${HEART_SVG(70)} ${D.match.title}`);
   h.style.cssText = "position:absolute;left:60px;top:90px;display:flex;align-items:center;gap:20px";
   const ask = el("div", "small", D.match.ask); ask.style.cssText = "position:absolute;left:830px;top:112px;font-size:36px;color:var(--ink)";
   sc.append(h, ask);
@@ -878,7 +879,7 @@ function vMatch(sc) {
   });
   let done = 0;
   shuffle(CH.slice()).forEach((c, i) => {
-    const g = el("div", "gcard", `${GLASSES_SVG(46, "#8A8070")}<span style="flex:1;min-width:0">${c.short}</span>`);
+    const g = el("div", "gcard", `${HEART_SVG(40, "#C9BFAF")}<span style="flex:1;min-width:0">${c.short}</span>`);
     const x = 60 + (i % 4) * 385, y = 800 + Math.floor(i / 4) * 120;
     g.style.left = x + "px"; g.style.top = y + "px"; g.style.width = "370px"; g.style.minHeight = "100px";
     sc.append(g); fitLater(g.lastChild, 36);
