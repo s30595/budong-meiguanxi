@@ -67,6 +67,8 @@ img { -webkit-user-drag: none; user-select: none; }
 .pin { position: absolute; transform: translate(-50%, -100%); cursor: pointer; text-align: center; transition: transform .2s; }
 .pin:hover { transform: translate(-50%, -100%) scale(1.07); }
 .pin img { height: 230px; filter: drop-shadow(0 8px 6px rgba(0,0,0,.18)); }
+/* 還沒認識的朋友：地圖上先是黑影，拿到朋友卡才出現 */
+.pin:not(.done) img { filter: brightness(0); }
 .maptag { position: absolute; transform: translate(-50%, 6px); z-index: 20; cursor: pointer; white-space: nowrap; font-size: 38px; background: #fff; border: 4px solid var(--c); color: var(--ink); border-radius: 999px; padding: 4px 22px; }
 .maptag.done { background: var(--c); color: #fff; }
 .pin .tagold { display: inline-block; margin-top: -6px; font-size: 38px; background: #fff; border: 4px solid var(--c); color: var(--ink); border-radius: 999px; padding: 4px 22px; }
@@ -361,7 +363,7 @@ function noteText() {
   const m = {
     title: `<b>開場</b>　${D.intro.doorNote}`,
     teacher: `<b>老師的眼鏡</b>　${D.intro.teacherNote}`,
-    map: `<b>地圖</b>　${D.mapNote}`,
+    map: `<b>地圖</b>　${D.mapNote}<br>（黑影是誰：${CH.map(x => plain(x.name) + "在" + plain(x.place)).join("、")}）`,
     char: `<b>${c.name}</b>　${c.note}`,
     match: `<b>幫忙方法配對</b>　${D.match.note}`,
     metoo: `<b>我也有這樣的時候</b>　${D.metoo.note}`,
@@ -519,7 +521,7 @@ function vMap(sc) {
     p.append(el("div", "badge", HEART_SVG(44, c.color)));
     p.onclick = () => { SFX.click(); go("char", 0, i); };
     m.append(p);
-    const tag = el("div", "maptag" + (met.has(c.id) ? " done" : ""), c.name);
+    const tag = el("div", "maptag" + (met.has(c.id) ? " done" : ""), met.has(c.id) ? c.name : "？");
     tag.style.cssText = `left:${x}%;top:${y}%;--c:${c.color}`;
     tag.onclick = p.onclick;
     tags.push(tag);
